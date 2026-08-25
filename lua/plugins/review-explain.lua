@@ -32,7 +32,7 @@ local function toggle_claude()
 		elseif choice == "Agents (attach to running agent)" then
 			claude_cmd = { "claude", "agents" }
 		elseif choice == "Aider (conda activate aider)" then
-			claude_cmd = { "bash", "-c", "conda activate aider && aider --model ollama/qwen2.5-coder:32b" }
+			claude_cmd = { "bash", "-c", "conda init && conda activate aider && aider --model ollama/qwen2.5-coder:32b" }
 		end
 		Snacks.terminal.toggle(claude_cmd, claude_win_opts)
 	end)
