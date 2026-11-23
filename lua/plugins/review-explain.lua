@@ -22,7 +22,12 @@ local function toggle_claude()
 	-- "claude agents" is Claude Code's own background-agent dashboard
 	-- (FleetView) -- pick a running session there to attach to the main
 	-- research agent, instead of a fresh disposable one
-	local choices = { "New session", "Agents (attach to running agent)", "Aider (conda activate aider)" }
+	local choices = {
+		"New session",
+		"Agents (attach to running agent)",
+		"Aider (conda activate aider)",
+		"Antigravity (agy)",
+	}
 	vim.ui.select(choices, { prompt = "Claude Code" }, function(choice)
 		if not choice then
 			return
@@ -33,6 +38,8 @@ local function toggle_claude()
 			claude_cmd = { "claude", "agents" }
 		elseif choice == "Aider (conda activate aider)" then
 			claude_cmd = { "bash", "-c", "conda init && conda activate aider && aider --model ollama/qwen2.5-coder:32b" }
+		elseif choice == "Antigravity (agy)" then
+			claude_cmd = "agy"
 		end
 		Snacks.terminal.toggle(claude_cmd, claude_win_opts)
 	end)
