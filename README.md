@@ -5,11 +5,11 @@ Minimal Neovim **>= 0.13** config using built-in `vim.pack` and `nvim-pack-lock.
 ## Quick Install
 
 ```bash
-git clone https://github.com/shutouyusei/NvimLazy.git ~/.config/nvim
+git clone https://github.com/shutouyusei/nvim-config.git ~/.config/nvim
 ~/.config/nvim/scripts/install.sh --auto-sync
 ```
 
-Flags: `--auto-sync` (daily lockfile sync), `--with-wezterm`, `--skip-nvim`, `--skip-deps`.
+Flags: `--auto-sync` (daily lockfile sync), `--skip-nvim`, `--skip-deps`.
 
 For plain terminals or SSH sessions without Nerd Fonts, launch with `NVIM_ASCII=1 nvim`.
 

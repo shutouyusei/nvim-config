@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_URL="${NVIM_CONFIG_REPO:-https://github.com/shutouyusei/NvimLazy.git}"
+REPO_URL="${NVIM_CONFIG_REPO:-https://github.com/shutouyusei/nvim-config.git}"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/nvim"
 LOCAL_BIN="$HOME/.local/bin"
 
 AUTO_SYNC=0
-WITH_WEZTERM=0
 SKIP_NVIM=0
 SKIP_DEPS=0
 
@@ -18,7 +17,6 @@ Cross-platform bootstrapper for Neovim (>= 0.13.0) and this configuration.
 
 Options:
   --auto-sync      Enable daily safe config + lockfile auto-sync (launchd on macOS, systemd --user on Linux)
-  --with-wezterm   Symlink .wezterm.lua into ~/.wezterm.lua
   --skip-nvim      Skip installing/upgrading the Neovim binary
   --skip-deps      Skip installing OS packages and CLI dependencies
   -h, --help       Show this help message
@@ -28,7 +26,6 @@ EOF
 while [[ $# -gt 0 ]]; do
 	case "$1" in
 		--auto-sync) AUTO_SYNC=1 ;;
-		--with-wezterm) WITH_WEZTERM=1 ;;
 		--skip-nvim) SKIP_NVIM=1 ;;
 		--skip-deps) SKIP_DEPS=1 ;;
 		-h|--help)
@@ -218,20 +215,6 @@ setup_config_repo() {
 	fi
 }
 
-setup_wezterm() {
-	local src="$CONFIG_DIR/.wezterm.lua"
-	local dst="$HOME/.wezterm.lua"
-	if [[ ! -f "$src" ]]; then
-		warn "No .wezterm.lua found in $CONFIG_DIR"
-		return
-	fi
-	if [[ -e "$dst" ]] && [[ ! -L "$dst" ]]; then
-		mv "$dst" "${dst}.bak.$(date +%Y%m%d%H%M%S)"
-	fi
-	ln -sf "$src" "$dst"
-	log "Linked $dst -> $src"
-}
-
 bootstrap_neovim() {
 	log "Bootstrapping vim.pack plugins..."
 	if [[ -f "$CONFIG_DIR/nvim-pack-lock.json" ]]; then
@@ -331,10 +314,6 @@ main() {
 	fi
 
 	setup_config_repo
-
-	if [[ "$WITH_WEZTERM" -eq 1 ]]; then
-		setup_wezterm
-	fi
 
 	bootstrap_neovim
 
