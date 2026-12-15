@@ -1,9 +1,6 @@
-return {
-	-- change trouble config
-	{
-		"folke/trouble.nvim",
-		-- opts will be merged with the parent spec
-		enabled = true,
-		opts = { use_diagnostic_signs = true },
-	},
-}
+require("trouble").setup({})
+
+vim.keymap.set("n", "<leader>xx", "<cmd>Trouble diagnostics toggle<cr>", { desc = "Diagnostics (Trouble)" })
+vim.keymap.set("n", "<leader>xX", "<cmd>Trouble diagnostics toggle filter.buf=0<cr>", { desc = "Buffer diagnostics (Trouble)" })
+vim.keymap.set("n", "<leader>xQ", "<cmd>Trouble qflist toggle<cr>", { desc = "Quickfix list (Trouble)" })
+vim.keymap.set("n", "<leader>xL", "<cmd>Trouble loclist toggle<cr>", { desc = "Location list (Trouble)" })

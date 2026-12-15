@@ -7,6 +7,6 @@
     "${3rd}/luv/library"
   ],
   "workspace.checkThirdParty": false,
-  "diagnostics.globals": ["vim", "LazyVim", "Snacks"],
+  "diagnostics.globals": ["vim", "Snacks"],
   "telemetry.enable": false
 }

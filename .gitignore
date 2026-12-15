@@ -1,3 +1,2 @@
 *.log
-*.json
-!.nvim-review/**/*.json
+.claude/
