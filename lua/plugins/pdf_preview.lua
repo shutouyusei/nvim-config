@@ -326,6 +326,53 @@ vim.keymap.set("n", "<leader>cP", function()
 	stop_session(false)
 end, { desc = "Stop PDF preview" })
 
+vim.api.nvim_create_autocmd("BufReadCmd", {
+	group = vim.api.nvim_create_augroup("UserPdfPreviewOpen", { clear = true }),
+	pattern = { "*.pdf", "*.PDF" },
+	callback = function(args)
+		local buf = args.buf
+		local buf_name = vim.api.nvim_buf_get_name(buf)
+		if buf_name == "" or buf_name:match("^%w+://") then
+			return
+		end
+
+		vim.bo[buf].buftype = "nofile"
+		vim.bo[buf].bufhidden = "wipe"
+		vim.bo[buf].swapfile = false
+		vim.bo[buf].buflisted = false
+		vim.bo[buf].modifiable = false
+
+		preview_pdf(vim.fn.fnamemodify(buf_name, ":p"))
+
+		vim.schedule(function()
+			if not vim.api.nvim_buf_is_valid(buf) then
+				return
+			end
+
+			local fallback_buf = nil
+			local alt = vim.fn.bufnr("#")
+			if alt > 0 and alt ~= buf and vim.api.nvim_buf_is_valid(alt) and vim.bo[alt].buflisted then
+				fallback_buf = alt
+			else
+				for _, b in ipairs(vim.api.nvim_list_bufs()) do
+					if b ~= buf and vim.api.nvim_buf_is_valid(b) and vim.bo[b].buflisted then
+						fallback_buf = b
+						break
+					end
+				end
+			end
+			if not fallback_buf then
+				fallback_buf = vim.api.nvim_create_buf(true, false)
+			end
+
+			for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+				pcall(vim.api.nvim_win_set_buf, win, fallback_buf)
+			end
+			pcall(vim.api.nvim_buf_delete, buf, { force = true })
+		end)
+	end,
+})
+
 vim.api.nvim_create_autocmd("VimLeavePre", {
 	group = vim.api.nvim_create_augroup("UserPdfPreviewCleanup", { clear = true }),
 	callback = function()

@@ -53,4 +53,4 @@ Host your-remote-host
   RemoteForward 127.0.0.1:8766 127.0.0.1:8766
 ```
 
-- **Usage**: Open a `.pdf`, `.tex`, `.typ`, `.rmd`, `.qmd`, or `.md` buffer and press `<leader>cp` (or `:PdfPreview [file]`). Locally this opens Sioyek directly; over SSH it watches the PDF directory and pushes updates over the tunnel so Sioyek reloads silently in-place without stealing focus.
+- **Usage**: Open a `.tex`, `.typ`, `.rmd`, `.qmd`, or `.md` buffer and press `<leader>cp` (or `:PdfPreview [file]`), or open any `.pdf` directly from the file explorer (`<leader>e`) / picker (`<leader><space>`) to launch Sioyek / SSH preview automatically without loading binary PDF text into Neovim. Locally this opens Sioyek directly; over SSH it watches the PDF directory and pushes updates over the tunnel so Sioyek reloads silently in-place without stealing focus.
