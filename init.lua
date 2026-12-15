@@ -18,6 +18,7 @@ require("plugins.git")
 require("plugins.trouble")
 require("plugins.todo")
 require("plugins.ai")
+require("plugins.pdf_preview")
 
 -- Core keymaps, autocmds, and multi-PC sync/doctor commands
 require("config.keymaps")

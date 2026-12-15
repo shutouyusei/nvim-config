@@ -26,6 +26,7 @@ Leader is `<Space>`.
 | Key | Action |
 | :--- | :--- |
 | `jj` (Insert / Terminal) | Escape to Normal mode |
+| `<leader>w` + `hjkl` | Move between windows |
 | `<leader><space>` / `<leader>/` | Find files / Live grep |
 | `<leader>e` | File explorer |
 | `<leader>ac` / `<leader>as` | Toggle / select AI CLI (Sidekick) |
@@ -40,3 +41,16 @@ Leader is `<Space>`.
 | `<leader>cs` / `<leader>cS` | Document symbols / Outline |
 | `<leader>ca` / `<leader>cr` / `<leader>cf` | Code action / Rename / Format |
 | `<leader>ch` | Switch C/C++ source & header |
+| `<leader>cp` / `<leader>cP` | PDF preview (hot reload) / Stop preview |
+
+## Remote PDF Preview (Sioyek + SSH)
+
+- **Mac setup**: Sioyek is installed at `/Applications/sioyek.app` (from upstream GitHub Releases; approve once in **System Settings > Privacy & Security** on first open) and the local HTTP bridge runs as a LaunchAgent (`~/.config/nvim/scripts/pdf_bridge_server.py --install-launchd`).
+- **SSH tunnel**: Add `RemoteForward` to `~/.ssh/config` for any remote host where you run `nvim` (including Neovim 0.13 `:connect ssh://`):
+
+```sshconfig
+Host your-remote-host
+  RemoteForward 127.0.0.1:8766 127.0.0.1:8766
+```
+
+- **Usage**: Open a `.pdf`, `.tex`, `.typ`, `.rmd`, `.qmd`, or `.md` buffer and press `<leader>cp` (or `:PdfPreview [file]`). Locally this opens Sioyek directly; over SSH it watches the PDF directory and pushes updates over the tunnel so Sioyek reloads silently in-place without stealing focus.

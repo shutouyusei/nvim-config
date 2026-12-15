@@ -1,5 +1,67 @@
 local has_nerd_font = vim.g.have_nerd_font ~= false
 
+local function setup_dashboard_highlights()
+	vim.api.nvim_set_hl(0, "SnacksDashboardLogoBlue", { fg = "#5fb0e5" })
+	vim.api.nvim_set_hl(0, "SnacksDashboardLogoGreen", { fg = "#81c862" })
+	vim.api.nvim_set_hl(0, "SnacksDashboardLogoGreenDark", { fg = "#57a64a" })
+end
+
+setup_dashboard_highlights()
+vim.api.nvim_create_autocmd("ColorScheme", {
+	group = vim.api.nvim_create_augroup("UserSnacksDashboardHl", { clear = true }),
+	callback = setup_dashboard_highlights,
+})
+
+local dashboard_logo = has_nerd_font
+		and {
+			{ " ▄", hl = "SnacksDashboardLogoBlue" },
+			{ "█▄", hl = "SnacksDashboardLogoGreen" },
+			{ "       " },
+			{ "█▄ \n", hl = "SnacksDashboardLogoGreenDark" },
+			{ "███", hl = "SnacksDashboardLogoBlue" },
+			{ "██▄", hl = "SnacksDashboardLogoGreen" },
+			{ "     " },
+			{ "███\n", hl = "SnacksDashboardLogoGreenDark" },
+			{ "███", hl = "SnacksDashboardLogoBlue" },
+			{ " ▀██▄", hl = "SnacksDashboardLogoGreen" },
+			{ "   " },
+			{ "███\n", hl = "SnacksDashboardLogoGreenDark" },
+			{ "███", hl = "SnacksDashboardLogoBlue" },
+			{ "   ▀██▄", hl = "SnacksDashboardLogoGreen" },
+			{ " " },
+			{ "███\n", hl = "SnacksDashboardLogoGreenDark" },
+			{ "███", hl = "SnacksDashboardLogoBlue" },
+			{ "     ▀██", hl = "SnacksDashboardLogoGreen" },
+			{ "███\n", hl = "SnacksDashboardLogoGreenDark" },
+			{ "███", hl = "SnacksDashboardLogoBlue" },
+			{ "       ▀", hl = "SnacksDashboardLogoGreen" },
+			{ "███\n", hl = "SnacksDashboardLogoGreenDark" },
+			{ " ▀█", hl = "SnacksDashboardLogoBlue" },
+			{ "        " },
+			{ "██▀", hl = "SnacksDashboardLogoGreenDark" },
+		}
+	or {
+		{ "|", hl = "SnacksDashboardLogoBlue" },
+		{ "\\", hl = "SnacksDashboardLogoGreen" },
+		{ "    " },
+		{ "|\n", hl = "SnacksDashboardLogoGreenDark" },
+		{ "|", hl = "SnacksDashboardLogoBlue" },
+		{ " \\", hl = "SnacksDashboardLogoGreen" },
+		{ "   " },
+		{ "|\n", hl = "SnacksDashboardLogoGreenDark" },
+		{ "|", hl = "SnacksDashboardLogoBlue" },
+		{ "  \\", hl = "SnacksDashboardLogoGreen" },
+		{ "  " },
+		{ "|\n", hl = "SnacksDashboardLogoGreenDark" },
+		{ "|", hl = "SnacksDashboardLogoBlue" },
+		{ "   \\", hl = "SnacksDashboardLogoGreen" },
+		{ " " },
+		{ "|\n", hl = "SnacksDashboardLogoGreenDark" },
+		{ "|", hl = "SnacksDashboardLogoBlue" },
+		{ "    \\", hl = "SnacksDashboardLogoGreen" },
+		{ "|", hl = "SnacksDashboardLogoGreenDark" },
+	}
+
 require("snacks").setup({
 	bigfile = { enabled = true },
 	bufdelete = { enabled = true },
@@ -18,7 +80,7 @@ require("snacks").setup({
 			},
 		},
 		sections = {
-			{ section = "header" },
+			{ align = "center", padding = 2, text = dashboard_logo },
 			{ section = "keys", gap = 1, padding = 1 },
 			function()
 				local ver = vim.version()

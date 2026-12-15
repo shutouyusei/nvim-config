@@ -32,6 +32,43 @@ if not has_nerd_font then
 end
 require("lualine").setup({
 	options = lualine_opts,
+	tabline = {
+		lualine_a = {
+			{
+				"buffers",
+				max_length = function()
+					return math.floor(vim.o.columns * 0.9)
+				end,
+				show_filename_only = true,
+				hide_filename_extension = false,
+				show_modified_status = true,
+				mode = 0,
+				filetype_names = {
+					snacks_dashboard = "Dashboard",
+					snacks_picker_list = "Explorer",
+					sidekick_terminal = "AI",
+					trouble = "Trouble",
+				},
+				symbols = has_nerd_font and {
+					modified = " ●",
+					alternate_file = "",
+					directory = "",
+				} or {
+					modified = " *",
+					alternate_file = "",
+					directory = "/",
+				},
+			},
+		},
+		lualine_z = {
+			{
+				"tabs",
+				cond = function()
+					return #vim.api.nvim_list_tabpages() > 1
+				end,
+			},
+		},
+	},
 })
 
 local wk = require("which-key")
