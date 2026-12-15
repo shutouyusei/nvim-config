@@ -29,7 +29,14 @@ require("gitsigns").setup({
 	end,
 })
 
-require("codediff").setup({})
+require("codediff").setup(vim.g.have_nerd_font ~= false and {} or {
+	explorer = {
+		icons = {
+			folder_closed = "+",
+			folder_open = "-",
+		},
+	},
+})
 
 vim.keymap.set("n", "<leader>gv", "<cmd>CodeDiff<cr>", { desc = "CodeDiff (working tree)" })
 vim.keymap.set("n", "<leader>gl", "<cmd>CodeDiff history<cr>", { desc = "CodeDiff history" })

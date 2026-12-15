@@ -16,6 +16,8 @@ require("plugins.lsp")
 require("plugins.format")
 require("plugins.git")
 require("plugins.trouble")
+require("plugins.todo")
+require("plugins.ai")
 
 -- Core keymaps, autocmds, and multi-PC sync/doctor commands
 require("config.keymaps")

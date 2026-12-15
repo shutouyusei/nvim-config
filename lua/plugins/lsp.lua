@@ -146,7 +146,7 @@ vim.diagnostic.config({
 	severity_sort = true,
 	virtual_text = {
 		spacing = 4,
-		prefix = "●",
+		prefix = vim.g.have_nerd_font ~= false and "●" or "*",
 	},
 	float = {
 		border = "rounded",

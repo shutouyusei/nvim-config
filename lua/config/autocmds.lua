@@ -58,3 +58,13 @@ vim.api.nvim_create_autocmd({ "TermOpen", "FileType" }, {
 		end
 	end,
 })
+
+-- Auto-reload buffers when files are changed externally (e.g. by AI CLI agents)
+vim.api.nvim_create_autocmd({ "FocusGained", "TermClose", "TermLeave", "BufEnter" }, {
+	group = group,
+	callback = function()
+		if vim.bo.buftype ~= "nofile" and vim.fn.getcmdwintype() == "" and vim.fn.mode() ~= "c" then
+			vim.cmd("checktime")
+		end
+	end,
+})

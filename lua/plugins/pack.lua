@@ -40,6 +40,10 @@ vim.pack.add({
 	"https://github.com/MunifTanjim/nui.nvim",
 	"https://github.com/esmuellert/codediff.nvim",
 	"https://github.com/folke/trouble.nvim",
+	"https://github.com/folke/todo-comments.nvim",
+
+	-- AI
+	"https://github.com/folke/sidekick.nvim",
 
 	-- Lean 4
 	"https://github.com/nvim-lua/plenary.nvim",

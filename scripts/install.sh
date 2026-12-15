@@ -60,6 +60,7 @@ case "$RAW_ARCH" in
 esac
 
 mkdir -p "$LOCAL_BIN"
+ORIG_PATH="$PATH"
 export PATH="$LOCAL_BIN:$PATH"
 
 version_ge() {
@@ -139,14 +140,14 @@ install_linux_deps() {
 
 	if have apt-get; then
 		$sudo_cmd apt-get update
-		$sudo_cmd apt-get install -y git curl ripgrep fd-find unzip tar xz-utils build-essential nodejs npm fontconfig
+		$sudo_cmd apt-get install -y git curl ripgrep fd-find unzip tar xz-utils build-essential python3 python3-venv nodejs npm fontconfig
 		if ! have fd && have fdfind; then
 			ln -sf "$(command -v fdfind)" "$LOCAL_BIN/fd"
 		fi
 	elif have dnf; then
-		$sudo_cmd dnf install -y git curl ripgrep fd-find unzip tar xz gcc gcc-c++ make nodejs npm fontconfig
+		$sudo_cmd dnf install -y git curl ripgrep fd-find unzip tar xz gcc gcc-c++ make python3 nodejs npm fontconfig
 	elif have pacman; then
-		$sudo_cmd pacman -Sy --noconfirm --needed git curl ripgrep fd unzip tar xz base-devel nodejs npm fontconfig lazygit tree-sitter-cli
+		$sudo_cmd pacman -Sy --noconfirm --needed git curl ripgrep fd unzip tar xz base-devel python nodejs npm fontconfig lazygit tree-sitter-cli
 	else
 		warn "Unsupported Linux package manager. Ensure git, curl, rg, fd, node, npm, unzip, and gcc are installed."
 	fi
@@ -240,6 +241,10 @@ bootstrap_neovim() {
 	fi
 
 	log "Installing Treesitter parsers..."
+	local ts_queries_dir="${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site/queries"
+	if [[ -d "$ts_queries_dir" ]]; then
+		find "$ts_queries_dir" -type l ! -exec test -e {} \; -delete || true
+	fi
 	nvim --headless +TSEnsureInstalled +qa || warn "Some Treesitter parsers could not be installed headlessly."
 
 	log "Installing Mason LSPs, formatters, and debuggers..."
@@ -337,7 +342,15 @@ main() {
 		setup_auto_sync
 	fi
 
-	log "Done! Make sure $LOCAL_BIN is in your PATH, then launch 'nvim' and run :ConfigDoctor."
+	if [[ ":$ORIG_PATH:" != *":$LOCAL_BIN:"* ]]; then
+		local rc_file="$HOME/.bashrc"
+		if [[ "${SHELL:-}" == *zsh ]]; then
+			rc_file="$HOME/.zshrc"
+		fi
+		log "Add $LOCAL_BIN to PATH before launching nvim:"
+		printf '  echo '\''export PATH="$HOME/.local/bin:$PATH"'\'' >> "%s" && source "%s"\n' "$rc_file" "$rc_file"
+	fi
+	log "Done! Launch 'nvim' and run :ConfigDoctor."
 }
 
 main
