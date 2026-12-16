@@ -162,6 +162,8 @@ function M.doctor()
 		{ names = { "elan" }, label = "elan (optional)", why = "Lean 4 toolchain", optional = true },
 		{ names = { "lake" }, label = "lake (optional)", why = "Lean 4 build/LSP", optional = true },
 		{ names = { "gh" }, label = "gh (optional)", why = "Snacks.gh GitHub PRs/issues", optional = true },
+		{ names = { "agy" }, label = "agy (optional)", why = "Sidekick AI CLI", optional = true },
+		{ names = { "claude" }, label = "claude (optional)", why = "Sidekick AI CLI", optional = true },
 	}
 
 	local ver = vim.version()
