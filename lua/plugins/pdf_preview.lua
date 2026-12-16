@@ -279,7 +279,7 @@ local function open_local(pdf_path)
 
 	local sioyek_bin = find_sioyek()
 	if sioyek_bin then
-		local ok, err = pcall(vim.system, { sioyek_bin, "--reuse-window", pdf_path }, { detach = true })
+		local ok, err = pcall(vim.system, { sioyek_bin, "--new-window", pdf_path }, { detach = true })
 		if ok then
 			notify("Opened in Sioyek: " .. vim.fn.fnamemodify(pdf_path, ":t"))
 			return

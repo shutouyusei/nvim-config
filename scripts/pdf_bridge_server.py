@@ -112,7 +112,7 @@ def launch_viewer(viewer: str, viewer_bin: str | None, pdf_path: str, should_ope
 	cmd: list[str] | None = None
 	if viewer == "sioyek" and viewer_bin:
 		if should_open:
-			cmd = [viewer_bin, "--reuse-window", pdf_path]
+			cmd = [viewer_bin, "--new-window", pdf_path]
 		else:
 			cmd = [viewer_bin, "--reuse-window", "--nofocus", "--execute-command", "reload"]
 	elif viewer == "skim":
