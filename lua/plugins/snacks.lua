@@ -106,10 +106,7 @@ require("snacks").setup({
 	notifier = { enabled = true },
 	picker = { enabled = true },
 	quickfile = { enabled = true },
-	terminal = {
-		enabled = true,
-		win = { position = "bottom" },
-	},
+	terminal = { enabled = true },
 	scroll = {
 		enabled = true,
 		filter = function(buf)
