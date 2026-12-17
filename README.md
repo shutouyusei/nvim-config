@@ -29,6 +29,7 @@ Leader is `<Space>`.
 | `<leader>w` + `hjkl` | Move between windows |
 | `<leader><space>` / `<leader>/` | Find files / Live grep |
 | `<leader>e` | File explorer |
+| `<C-/>` | Toggle bottom terminal (`:Term`) |
 | `<leader>ac` / `<leader>as` | Toggle / select AI CLI (Sidekick) |
 | `<leader>at` / `<leader>ap` | Send context / AI prompt library |
 | `<leader>gg` | Lazygit |

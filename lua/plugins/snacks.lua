@@ -106,7 +106,10 @@ require("snacks").setup({
 	notifier = { enabled = true },
 	picker = { enabled = true },
 	quickfile = { enabled = true },
-	terminal = { enabled = true },
+	terminal = {
+		enabled = true,
+		win = { position = "bottom" },
+	},
 	scroll = {
 		enabled = true,
 		filter = function(buf)
@@ -168,3 +171,15 @@ end, { desc = "Dismiss notifications" })
 vim.keymap.set("n", "<leader>n", function()
 	Snacks.notifier.show_history()
 end, { desc = "Notification history" })
+
+vim.api.nvim_create_user_command("Term", function(opts)
+	local cmd = opts.args ~= "" and opts.args or nil
+	Snacks.terminal.toggle(cmd, { win = { position = "bottom" } })
+end, { nargs = "*", desc = "Toggle bottom terminal" })
+
+vim.keymap.set({ "n", "t" }, "<C-/>", function()
+	Snacks.terminal.toggle(nil, { win = { position = "bottom" } })
+end, { desc = "Toggle terminal" })
+vim.keymap.set({ "n", "t" }, "<C-_>", function()
+	Snacks.terminal.toggle(nil, { win = { position = "bottom" } })
+end, { desc = "Toggle terminal" })
