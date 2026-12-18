@@ -11,7 +11,8 @@ local SOURCE_TO_PDF_EXT = {
 	md = true,
 }
 
-local session = nil
+local sessions = {}
+local pending_health = {}
 
 local function notify(msg, level)
 	vim.notify(msg, level or vim.log.levels.INFO, { title = "PDF Preview" })
@@ -35,7 +36,7 @@ local function url_encode(value)
 	end))
 end
 
-local function resolve_pdf_path(arg)
+local function resolve_pdf_path(arg, silent)
 	local target = vim.trim(arg or "")
 	if target ~= "" then
 		return vim.fn.fnamemodify(target, ":p")
@@ -43,7 +44,9 @@ local function resolve_pdf_path(arg)
 
 	local buf_path = vim.api.nvim_buf_get_name(0)
 	if buf_path == "" then
-		notify("Current buffer has no file path; pass :PdfPreview <file>", vim.log.levels.WARN)
+		if not silent then
+			notify("Current buffer has no file path; pass :PdfPreview <file>", vim.log.levels.WARN)
+		end
 		return nil
 	end
 
@@ -56,7 +59,9 @@ local function resolve_pdf_path(arg)
 		return vim.fn.fnamemodify(full_path, ":r") .. ".pdf"
 	end
 
-	notify("Unsupported file type for PDF preview (expected .pdf, .tex, .typ, .rmd, .qmd, or .md)", vim.log.levels.WARN)
+	if not silent then
+		notify("Unsupported file type for PDF preview (expected .pdf, .tex, .typ, .rmd, .qmd, or .md)", vim.log.levels.WARN)
+	end
 	return nil
 end
 
@@ -115,16 +120,13 @@ local function ensure_sioyek_prefs()
 	end)
 end
 
-local function stop_session(silent)
-	if not session then
-		if not silent then
-			notify("No active PDF preview watcher")
-		end
-		return
+local function stop_session(pdf_path, silent)
+	local current = sessions[pdf_path]
+	if not current then
+		return false
 	end
 
-	local current = session
-	session = nil
+	sessions[pdf_path] = nil
 	current.active = false
 
 	if current.timer then
@@ -141,12 +143,55 @@ local function stop_session(silent)
 	end
 
 	if not silent then
-		notify("Stopped PDF preview: " .. vim.fn.fnamemodify(current.pdf_path, ":t"))
+		notify("Stopped PDF preview: " .. current.basename)
+	end
+	return true
+end
+
+local function stop_all_sessions(silent)
+	local paths = vim.tbl_keys(sessions)
+	local last_basename = nil
+	local count = 0
+
+	for _, pdf_path in ipairs(paths) do
+		local current = sessions[pdf_path]
+		if current then
+			last_basename = current.basename
+		end
+		if stop_session(pdf_path, true) then
+			count = count + 1
+		end
+	end
+	pending_health = {}
+
+	if not silent then
+		if count == 0 then
+			notify("No active PDF preview watcher")
+		elseif count == 1 and last_basename then
+			notify("Stopped PDF preview: " .. last_basename)
+		else
+			notify(string.format("Stopped %d PDF previews", count))
+		end
 	end
 end
 
+local function stop_preview(stop_all)
+	if stop_all then
+		stop_all_sessions(false)
+		return
+	end
+
+	local pdf_path = resolve_pdf_path("", true)
+	if pdf_path and sessions[pdf_path] then
+		stop_session(pdf_path, false)
+		return
+	end
+
+	stop_all_sessions(false)
+end
+
 local function push_pdf(current, force_open)
-	if not current.active or session ~= current then
+	if not current.active or sessions[current.pdf_path] ~= current then
 		return
 	end
 	if not is_complete_pdf(current.pdf_path) then
@@ -167,7 +212,7 @@ local function push_pdf(current, force_open)
 	vim.system({ "curl", "-fsS", "--max-time", "15", "-X", "POST", "--data-binary", "@" .. current.pdf_path, url }, { text = true }, function(res)
 		vim.schedule(function()
 			current.pushing = false
-			if not current.active or session ~= current then
+			if not current.active or sessions[current.pdf_path] ~= current then
 				return
 			end
 
@@ -222,11 +267,11 @@ local function start_remote_watcher(pdf_path, port)
 		pending_push = false,
 		pending_open = false,
 	}
-	stop_session(true)
-	session = current
+	stop_session(pdf_path, true)
+	sessions[pdf_path] = current
 
 	local ok, start_err = watcher:start(dir, {}, function(err, filename)
-		if err or not current.active or session ~= current then
+		if err or not current.active or sessions[current.pdf_path] ~= current then
 			return
 		end
 		if filename and filename ~= "" and filename ~= current.basename then
@@ -242,7 +287,7 @@ local function start_remote_watcher(pdf_path, port)
 	end)
 
 	if not ok then
-		stop_session(true)
+		stop_session(pdf_path, true)
 		notify("Failed to watch PDF directory: " .. tostring(start_err), vim.log.levels.ERROR)
 		return
 	end
@@ -255,17 +300,38 @@ local function start_remote_watcher(pdf_path, port)
 	end
 end
 
-local function open_remote(pdf_path)
+local function open_remote(pdf_path, force_reopen)
+	local existing = sessions[pdf_path]
+	if existing and existing.active and not force_reopen then
+		if existing.opened then
+			if is_complete_pdf(pdf_path) then
+				push_pdf(existing, false)
+			end
+			notify("Already previewing (hot-reloading): " .. existing.basename)
+		elseif is_complete_pdf(pdf_path) then
+			push_pdf(existing, false)
+		else
+			notify("Already watching for compiled PDF: " .. existing.basename)
+		end
+		return
+	end
+
+	if pending_health[pdf_path] and not force_reopen then
+		return
+	end
+
 	if vim.fn.executable("curl") ~= 1 then
 		notify("curl is required on the remote host for SSH PDF preview", vim.log.levels.ERROR)
 		return
 	end
 
 	local port = bridge_port()
-	stop_session(true)
+	pending_health[pdf_path] = true
 
 	vim.system({ "curl", "-fsS", "--max-time", "2", string.format("http://127.0.0.1:%d/health", port) }, { text = true }, function(res)
 		vim.schedule(function()
+			pending_health[pdf_path] = nil
+
 			local ok, decoded = false, nil
 			if res.code == 0 and res.stdout then
 				ok, decoded = pcall(vim.json.decode, res.stdout)
@@ -281,6 +347,10 @@ local function open_remote(pdf_path)
 					),
 					vim.log.levels.ERROR
 				)
+				return
+			end
+
+			if sessions[pdf_path] and sessions[pdf_path].active and not force_reopen then
 				return
 			end
 
@@ -311,30 +381,32 @@ local function open_local(pdf_path)
 	notify("Opened PDF: " .. vim.fn.fnamemodify(pdf_path, ":t"))
 end
 
-local function preview_pdf(arg)
+local function preview_pdf(arg, force_reopen)
 	local pdf_path = resolve_pdf_path(arg)
 	if not pdf_path then
 		return
 	end
 
 	if is_ssh() then
-		open_remote(pdf_path)
+		open_remote(pdf_path, force_reopen)
 	else
 		open_local(pdf_path)
 	end
 end
 
 vim.api.nvim_create_user_command("PdfPreview", function(opts)
-	preview_pdf(opts.args)
+	preview_pdf(opts.args, opts.bang)
 end, {
 	nargs = "?",
+	bang = true,
 	complete = "file",
 	desc = "Open PDF preview in Sioyek (uses SSH bridge when remote)",
 })
 
-vim.api.nvim_create_user_command("PdfPreviewStop", function()
-	stop_session(false)
+vim.api.nvim_create_user_command("PdfPreviewStop", function(opts)
+	stop_preview(opts.bang)
 end, {
+	bang = true,
 	desc = "Stop remote PDF preview hot-reload watcher",
 })
 
@@ -343,7 +415,7 @@ vim.keymap.set("n", "<leader>cp", function()
 end, { desc = "PDF preview (hot reload)" })
 
 vim.keymap.set("n", "<leader>cP", function()
-	stop_session(false)
+	stop_preview(false)
 end, { desc = "Stop PDF preview" })
 
 vim.api.nvim_create_autocmd("BufReadCmd", {
@@ -396,6 +468,6 @@ vim.api.nvim_create_autocmd("BufReadCmd", {
 vim.api.nvim_create_autocmd("VimLeavePre", {
 	group = vim.api.nvim_create_augroup("UserPdfPreviewCleanup", { clear = true }),
 	callback = function()
-		stop_session(true)
+		stop_all_sessions(true)
 	end,
 })
