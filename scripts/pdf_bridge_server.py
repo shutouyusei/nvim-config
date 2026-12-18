@@ -107,12 +107,34 @@ def write_pdf_in_place(target_path: str, data: bytes) -> None:
 				handle.flush()
 
 
+def ensure_sioyek_prefs() -> bool:
+	"""Ensure Sioyek's user config enables new windows without duplicating open files."""
+	prefs_path = os.path.expanduser("~/.config/sioyek/prefs_user.config")
+	try:
+		existing = ""
+		if os.path.isfile(prefs_path):
+			with open(prefs_path, "r", encoding="utf-8", errors="replace") as handle:
+				existing = handle.read()
+			for line in existing.splitlines():
+				if re.match(r"^\s*should_launch_new_window\b", line):
+					return False
+
+		os.makedirs(os.path.dirname(prefs_path), exist_ok=True)
+		prefix = "\n" if existing and not existing.endswith("\n") else ""
+		with open(prefs_path, "a", encoding="utf-8") as handle:
+			handle.write(f"{prefix}should_launch_new_window 1\n")
+		return True
+	except OSError:
+		return False
+
+
 def launch_viewer(viewer: str, viewer_bin: str | None, pdf_path: str, should_open: bool) -> None:
 	"""Open or reload the PDF viewer asynchronously without blocking."""
 	cmd: list[str] | None = None
 	if viewer == "sioyek" and viewer_bin:
 		if should_open:
-			cmd = [viewer_bin, "--new-window", pdf_path]
+			ensure_sioyek_prefs()
+			cmd = [viewer_bin, pdf_path]
 		else:
 			cmd = [viewer_bin, "--reuse-window", "--nofocus", "--execute-command", "reload"]
 	elif viewer == "skim":
@@ -241,6 +263,7 @@ def install_launchd(port: int) -> None:
 	if sys.platform != "darwin":
 		raise SystemExit("--install-launchd is only supported on macOS")
 
+	ensure_sioyek_prefs()
 	plist_path, log_path = launchd_paths()
 	os.makedirs(os.path.dirname(plist_path), exist_ok=True)
 	os.makedirs(os.path.dirname(log_path), exist_ok=True)

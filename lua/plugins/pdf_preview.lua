@@ -96,6 +96,25 @@ local function find_sioyek()
 	return nil
 end
 
+local function ensure_sioyek_prefs()
+	pcall(function()
+		local prefs_path = vim.fn.expand("~/.config/sioyek/prefs_user.config")
+		local lines = {}
+		if vim.fn.filereadable(prefs_path) == 1 then
+			lines = vim.fn.readfile(prefs_path)
+			for _, line in ipairs(lines) do
+				if line:match("^%s*should_launch_new_window%s") or line:match("^%s*should_launch_new_window$") then
+					return
+				end
+			end
+		end
+
+		vim.fn.mkdir(vim.fn.fnamemodify(prefs_path, ":h"), "p")
+		table.insert(lines, "should_launch_new_window 1")
+		vim.fn.writefile(lines, prefs_path)
+	end)
+end
+
 local function stop_session(silent)
 	if not session then
 		if not silent then
@@ -279,7 +298,8 @@ local function open_local(pdf_path)
 
 	local sioyek_bin = find_sioyek()
 	if sioyek_bin then
-		local ok, err = pcall(vim.system, { sioyek_bin, "--new-window", pdf_path }, { detach = true })
+		ensure_sioyek_prefs()
+		local ok, err = pcall(vim.system, { sioyek_bin, pdf_path }, { detach = true })
 		if ok then
 			notify("Opened in Sioyek: " .. vim.fn.fnamemodify(pdf_path, ":t"))
 			return
