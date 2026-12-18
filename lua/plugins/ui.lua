@@ -22,7 +22,7 @@ require("catppuccin").setup({
 vim.cmd.colorscheme("catppuccin")
 
 local lualine_opts = {
-	theme = "catppuccin",
+	theme = "catppuccin-nvim",
 	globalstatus = true,
 	icons_enabled = has_nerd_font,
 }
