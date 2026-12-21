@@ -34,6 +34,7 @@ Repeat until the stop condition or requested iteration count is reached:
 2. **Implement one hypothesis**: modify only files inside Editable Scope (never evaluator/tests).
 3. **Commit before running**: `git add <editable> && git commit -m "exp: <short hypothesis>"`.
 4. **Run within budget & isolate logs**:
+   - Follow any machine-local execution rules (e.g., GPU job queues such as `tsp`) when invoking the evaluator.
    - Redirect full output to `run.log` (`<eval_cmd> > run.log 2>&1`).
    - Do not load the entire `run.log` into context; extract only the metric line (or the last lines on crash).
 5. **Ratchet decision**:

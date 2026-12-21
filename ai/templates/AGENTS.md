@@ -14,5 +14,6 @@ Project-specific rules (see global `AGENTS.md` for shared research rules).
 - `tests/` (list evaluation scripts, data splits, or theorem files here)
 
 ## Notes & Logs
+- Shared memory (read at session start, update on key decisions/handoffs): `docs/memory.md`
 - Survey, review, and plateau summaries: `docs/`
 - Experiment ledger (untracked): `results.tsv` / latest output: `run.log`

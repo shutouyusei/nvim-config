@@ -48,7 +48,12 @@ vim.api.nvim_create_user_command("ResearchInit", function(opts)
 	end
 
 	local template_dir = vim.fn.stdpath("config") .. "/ai/templates"
-	local files = { "AGENTS.md", "program.md", "results.tsv" }
+	local files = {
+		{ src = "AGENTS.md", dst = "AGENTS.md" },
+		{ src = "program.md", dst = "program.md" },
+		{ src = "results.tsv", dst = "results.tsv" },
+		{ src = "memory.md", dst = "docs/memory.md" },
+	}
 	local created, skipped = {}, {}
 
 	local function copy_file(src, dst)
@@ -58,6 +63,10 @@ vim.api.nvim_create_user_command("ResearchInit", function(opts)
 		end
 		local content = src_f:read("*a")
 		src_f:close()
+		local parent = vim.fn.fnamemodify(dst, ":h")
+		if vim.fn.isdirectory(parent) == 0 then
+			vim.fn.mkdir(parent, "p")
+		end
 		local dst_f = io.open(dst, "wb")
 		if not dst_f then
 			return false, "failed to write: " .. dst
@@ -67,14 +76,14 @@ vim.api.nvim_create_user_command("ResearchInit", function(opts)
 		return true
 	end
 
-	for _, name in ipairs(files) do
-		local dst = target .. "/" .. name
+	for _, entry in ipairs(files) do
+		local dst = target .. "/" .. entry.dst
 		if vim.uv.fs_lstat(dst) then
-			table.insert(skipped, name)
+			table.insert(skipped, entry.dst)
 		else
-			local ok, err = copy_file(template_dir .. "/" .. name, dst)
+			local ok, err = copy_file(template_dir .. "/" .. entry.src, dst)
 			if ok then
-				table.insert(created, name)
+				table.insert(created, entry.dst)
 			else
 				vim.notify(err, vim.log.levels.ERROR, { title = "ResearchInit" })
 				return

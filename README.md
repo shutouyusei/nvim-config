@@ -62,7 +62,7 @@ Shared rules and skills live in `ai/` and sync across all PCs alongside this rep
 
 - `ai/AGENTS.md`: 5 operating rules shared by Claude Code, Antigravity (`agy`), and Gemini CLI.
 - `ai/skills/`: `survey` (primary-source lit survey), `autoresearch` (local-Git ratchet loop), `review` (cross-model adversarial review & evidence audit).
-- `ai/templates/`: `AGENTS.md`, `program.md`, `results.tsv`.
+- `ai/templates/`: `AGENTS.md`, `program.md`, `results.tsv`, `memory.md` (shared project memory).
 - `ai/statusline/`: unified Claude Code & Antigravity (`agy`) 4-row Research Dashboard (`statusline.sh` + `render.py` + `visuals.py`, with mode pills, high-contrast context/quota bars, autoresearch badge, and an AI-colored Truecolor Token Campfire). Linked to `~/.claude/statusline-command.sh` and `~/.gemini/statusline.sh` (in `agy`, run `/statusline ~/.gemini/statusline.sh` once to enable).
 - **Sync links**: `scripts/sync_ai.sh` (also run automatically by `install.sh`, `update.sh`, `:ConfigSync`, and `:AiSync`) symlinks `AGENTS.md`, each skill, and the status line into `~/.claude/` and `~/.gemini/` while backing up any conflicting existing files.
-- **New research project**: Run `:ResearchInit [dir]` in Neovim to copy templates, link `CLAUDE.md -> AGENTS.md`, and add `results.tsv` and `run.log` to `.gitignore` so `git reset` never erases experiment logs.
+- **New research project**: Run `:ResearchInit [dir]` in Neovim to copy templates (including `docs/memory.md`), link `CLAUDE.md -> AGENTS.md`, and add `results.tsv` and `run.log` to `.gitignore` so `git reset` never erases experiment logs.
