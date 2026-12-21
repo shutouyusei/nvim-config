@@ -92,6 +92,11 @@ sync_only() {
 	log "Pulling upstream config (ff-only)..."
 	git -C "$CONFIG_DIR" pull --ff-only
 
+	if [[ -f "$CONFIG_DIR/scripts/sync_ai.sh" ]]; then
+		log "Syncing shared AI rules and skills symlinks..."
+		bash "$CONFIG_DIR/scripts/sync_ai.sh" || warn "Failed to sync AI symlinks."
+	fi
+
 	log "Restoring vim.pack plugins to nvim-pack-lock.json..."
 	nvim --headless "+lua vim.pack.update(nil, { target = 'lockfile', force = true })" +PackClean +qa
 	log "Sync complete."
@@ -100,6 +105,11 @@ sync_only() {
 maintainer_upgrade() {
 	log "Pulling latest config..."
 	git -C "$CONFIG_DIR" pull --rebase --autostash
+
+	if [[ -f "$CONFIG_DIR/scripts/sync_ai.sh" ]]; then
+		log "Syncing shared AI rules and skills symlinks..."
+		bash "$CONFIG_DIR/scripts/sync_ai.sh" || warn "Failed to sync AI symlinks."
+	fi
 
 	if [[ "$SKIP_NVIM" -eq 0 ]]; then
 		upgrade_nvim_if_needed

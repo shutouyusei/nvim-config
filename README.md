@@ -17,7 +17,7 @@ For plain terminals or SSH sessions without Nerd Fonts, launch with `NVIM_ASCII=
 
 - **Auto-sync (secondary PCs)**: Clean repos fast-forward pull on startup (every 24h) or daily via `--auto-sync` and restore plugins from `nvim-pack-lock.json`.
 - **Upgrade everything (primary PC)**: Run `~/.config/nvim/scripts/update.sh`, then commit and push `nvim-pack-lock.json`.
-- **In-editor commands**: `:ConfigSync`, `:ConfigStatus`, `:PackClean`, `:ConfigDoctor`.
+- **In-editor commands**: `:ConfigSync`, `:ConfigStatus`, `:PackClean`, `:ConfigDoctor`, `:AiSync`, `:ResearchInit`.
 
 ## Keymaps
 
@@ -55,3 +55,13 @@ Host your-remote-host
 ```
 
 - **Usage**: Open a `.tex`, `.typ`, `.rmd`, `.qmd`, or `.md` buffer and press `<leader>cp` (or `:PdfPreview [file]`), or open any `.pdf` directly from the file explorer (`<leader>e`) / picker (`<leader><space>`) to launch Sioyek / SSH preview automatically without loading binary PDF text into Neovim. Locally this opens Sioyek directly; over SSH it watches the PDF directory and pushes updates over the tunnel so Sioyek reloads silently in-place without stealing focus.
+
+## AI Research Harness (Local Git + Karpathy `autoresearch`)
+
+Shared rules and skills live in `ai/` and sync across all PCs alongside this repo:
+
+- `ai/AGENTS.md`: 5 operating rules shared by Claude Code, Antigravity (`agy`), and Gemini CLI.
+- `ai/skills/`: `survey` (primary-source lit survey), `autoresearch` (local-Git ratchet loop), `review` (cross-model adversarial review & evidence audit).
+- `ai/templates/`: `AGENTS.md`, `program.md`, `results.tsv`.
+- **Sync links**: `scripts/sync_ai.sh` (also run automatically by `install.sh`, `update.sh`, `:ConfigSync`, and `:AiSync`) symlinks `AGENTS.md` and each skill into `~/.claude/` and `~/.gemini/` while backing up any conflicting existing files.
+- **New research project**: Run `:ResearchInit [dir]` in Neovim to copy templates, link `CLAUDE.md -> AGENTS.md`, and add `results.tsv` and `run.log` to `.gitignore` so `git reset` never erases experiment logs.

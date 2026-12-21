@@ -31,6 +31,75 @@ local function restore_lockfile_and_clean()
 	M.clean_packs()
 end
 
+function M.sync_ai(quiet)
+	local script = get_config_dir() .. "/scripts/sync_ai.sh"
+	if not vim.uv.fs_stat(script) then
+		if not quiet then
+			vim.notify("Missing script: " .. script, vim.log.levels.WARN, { title = "AiSync" })
+		end
+		return
+	end
+	vim.system({ "bash", script }, { text = true }, function(obj)
+		vim.schedule(function()
+			if obj.code ~= 0 then
+				vim.notify("AiSync failed:\n" .. (obj.stderr or obj.stdout or ""), vim.log.levels.ERROR, { title = "AiSync" })
+				return
+			end
+			local out = vim.trim(obj.stdout or "")
+			if not quiet then
+				vim.notify(out ~= "" and out or "AI rules and skills links are up to date.", vim.log.levels.INFO, { title = "AiSync" })
+			elseif out ~= "" then
+				vim.notify(out, vim.log.levels.INFO, { title = "AiSync" })
+			end
+		end)
+	end)
+end
+
+local function check_ai_links()
+	local ai_dir = get_config_dir() .. "/ai"
+	local home = vim.uv.os_homedir() or vim.env.HOME or ""
+	if home == "" or not vim.uv.fs_stat(ai_dir .. "/AGENTS.md") then
+		return false, "ai/AGENTS.md not found"
+	end
+
+	local expected = {
+		{ src = ai_dir .. "/AGENTS.md", dst = home .. "/.claude/CLAUDE.md" },
+		{ src = ai_dir .. "/AGENTS.md", dst = home .. "/.gemini/config/rules/AGENTS.md" },
+	}
+
+	local skills_dir = ai_dir .. "/skills"
+	local handle = vim.uv.fs_scandir(skills_dir)
+	if handle then
+		while true do
+			local name, kind = vim.uv.fs_scandir_next(handle)
+			if not name then
+				break
+			end
+			if kind == "directory" then
+				local skill_src = skills_dir .. "/" .. name
+				if vim.uv.fs_stat(skill_src .. "/SKILL.md") then
+					table.insert(expected, { src = skill_src, dst = home .. "/.claude/skills/" .. name })
+					table.insert(expected, { src = skill_src, dst = home .. "/.gemini/config/skills/" .. name })
+				end
+			end
+		end
+	end
+
+	local bad = {}
+	for _, pair in ipairs(expected) do
+		local src_real = vim.uv.fs_realpath(pair.src)
+		local dst_real = vim.uv.fs_realpath(pair.dst)
+		if not src_real or dst_real ~= src_real then
+			table.insert(bad, pair.dst)
+		end
+	end
+
+	if #bad > 0 then
+		return false, string.format("%d link(s) missing/outdated", #bad)
+	end
+	return true, string.format("%d links OK", #expected)
+end
+
 -- Safe 24h auto-sync: pulls only when upstream is ahead and working tree is clean,
 -- then restores plugins strictly to nvim-pack-lock.json.
 function M.check_and_sync()
@@ -78,6 +147,7 @@ function M.check_and_sync()
 					vim.schedule(function()
 						if pull_obj.code == 0 then
 							restore_lockfile_and_clean()
+							M.sync_ai(true)
 							vim.notify(string.format("Synced Neovim config (%d commits) and restored lockfile. Restart recommended.", count), vim.log.levels.INFO, { title = "Neovim Sync" })
 						else
 							vim.notify(string.format("Neovim config has %d upstream updates (ff-only skipped). Run :ConfigSync.", count), vim.log.levels.WARN, { title = "Neovim Sync" })
@@ -164,6 +234,7 @@ function M.doctor()
 		{ names = { "gh" }, label = "gh (optional)", why = "Snacks.gh GitHub PRs/issues", optional = true },
 		{ names = { "agy" }, label = "agy (optional)", why = "Sidekick AI CLI", optional = true },
 		{ names = { "claude" }, label = "claude (optional)", why = "Sidekick AI CLI", optional = true },
+		{ names = { "gemini" }, label = "gemini (optional)", why = "Sidekick AI CLI", optional = true },
 	}
 
 	local ver = vim.version()
@@ -202,6 +273,12 @@ function M.doctor()
 
 	table.insert(lines, "")
 	table.insert(lines, has_nerd_font() and "  OK   Nerd Font detected" or "  WARN No Nerd Font found -- icons may render as boxes")
+	local ai_ok, ai_msg = check_ai_links()
+	if ai_ok then
+		table.insert(lines, "  OK   AI rules & skills links (" .. ai_msg .. ")")
+	else
+		table.insert(lines, "  WARN AI links missing/outdated (" .. ai_msg .. ") -- run :AiSync or ./scripts/sync_ai.sh")
+	end
 	if #missing_lines > 0 then
 		table.insert(lines, "")
 		table.insert(lines, "Fix: run ./scripts/install.sh for system CLI tools or :MasonEnsureInstalled for LSP/formatters.")
@@ -231,10 +308,15 @@ function M.setup()
 					return
 				end
 				restore_lockfile_and_clean()
+				M.sync_ai(true)
 				vim.notify("Config synced and lockfile restored. Restart Neovim recommended.", vim.log.levels.INFO, { title = "ConfigSync" })
 			end)
 		end)
 	end, { desc = "Pull config updates and restore vim.pack lockfile" })
+
+	vim.api.nvim_create_user_command("AiSync", function()
+		M.sync_ai(false)
+	end, { desc = "Sync shared AI rules and skills symlinks" })
 
 	vim.api.nvim_create_user_command("ConfigStatus", function()
 		local config_dir = get_config_dir()

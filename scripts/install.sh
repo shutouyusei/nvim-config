@@ -315,6 +315,11 @@ main() {
 
 	setup_config_repo
 
+	if [[ -f "$CONFIG_DIR/scripts/sync_ai.sh" ]]; then
+		log "Syncing shared AI rules and skills symlinks..."
+		bash "$CONFIG_DIR/scripts/sync_ai.sh" || warn "Failed to sync AI symlinks."
+	fi
+
 	bootstrap_neovim
 
 	if [[ "$AUTO_SYNC" -eq 1 ]]; then
