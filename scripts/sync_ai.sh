@@ -137,6 +137,12 @@ for root in "${SKILL_ROOTS[@]}"; do
 	prune_dangling_managed_links "$root"
 done
 
+# Status line symlinks (unified Claude Code & Antigravity status line)
+if [[ -f "$AI_DIR/statusline/statusline.sh" ]]; then
+	ensure_link "$AI_DIR/statusline/statusline.sh" "$HOME/.claude/statusline-command.sh"
+	ensure_link "$AI_DIR/statusline/statusline.sh" "$HOME/.gemini/statusline.sh"
+fi
+
 if [[ "$CHECK_ONLY" -eq 1 ]]; then
 	if [[ "$STATUS" -eq 0 ]]; then
 		log "All AI rules and skills symlinks are up to date."

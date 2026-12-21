@@ -66,6 +66,11 @@ local function check_ai_links()
 		{ src = ai_dir .. "/AGENTS.md", dst = home .. "/.claude/CLAUDE.md" },
 		{ src = ai_dir .. "/AGENTS.md", dst = home .. "/.gemini/config/rules/AGENTS.md" },
 	}
+	local statusline_src = ai_dir .. "/statusline/statusline.sh"
+	if vim.uv.fs_stat(statusline_src) then
+		table.insert(expected, { src = statusline_src, dst = home .. "/.claude/statusline-command.sh" })
+		table.insert(expected, { src = statusline_src, dst = home .. "/.gemini/statusline.sh" })
+	end
 
 	local skills_dir = ai_dir .. "/skills"
 	local handle = vim.uv.fs_scandir(skills_dir)
