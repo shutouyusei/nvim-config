@@ -8,7 +8,7 @@ description: >-
 
 # Autoresearch Loop (Local Git)
 
-Run a minimal, Karpathy-style monotonic experiment loop locally on Git. Best suited for Claude.
+Run a minimal, Karpathy-style monotonic experiment loop locally on Git.
 
 ## 1. Pre-Flight (Before the Loop)
 
@@ -23,7 +23,9 @@ Run a minimal, Karpathy-style monotonic experiment loop locally on Git. Best sui
    - Verify a clean working tree (`git status`), then `git checkout -b autoresearch/<tag>`.
 4. **Protect experiment logs**:
    - Confirm `.gitignore` lists both `results.tsv` and `run.log`, and `git ls-files results.tsv run.log` is empty so `git reset --hard HEAD~1` never erases history.
-5. **Run baseline**:
+5. **Check evaluator protection**:
+   - If the immutable paths have no `Edit(...)` deny rule in `.claude/settings.json`, tell the user before starting; the written rule alone is not enforced.
+6. **Run baseline**:
    - Execute the evaluator once with zero code changes and log the baseline row to `results.tsv`.
 
 ## 2. Experiment Loop
@@ -38,6 +40,8 @@ Repeat until the stop condition or requested iteration count is reached:
    - Redirect full output to `run.log` (`<eval_cmd> > run.log 2>&1`).
    - Do not load the entire `run.log` into context; extract only the metric line (or the last lines on crash).
 5. **Ratchet decision**:
+   - Record the commit's short hash first; a reset removes it from the branch.
+   - Before any `git reset --hard HEAD~1`, confirm that `git status --porcelain` is empty and that `HEAD` is this experiment's commit. Otherwise stop and report, because the reset would destroy other work.
    - **Improved (and satisfies simplicity criterion)** -> `status=keep`; keep the commit as the new parent.
    - **Worse, tied, or marginal gain not worth the complexity** -> `status=discard`; run `git reset --hard HEAD~1`.
    - **Error / OOM / timeout** -> `status=crash`; note the cause briefly and run `git reset --hard HEAD~1`.

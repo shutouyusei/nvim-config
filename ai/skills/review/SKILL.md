@@ -8,11 +8,12 @@ description: >-
 
 # Adversarial Review & Evidence Audit
 
-Run with the **opposite model** from the author (Claude <-> Gemini) for adversarial critique and 1:1 claim-to-evidence auditing.
+Run with the **opposite model** from the author (Claude <-> Gemini) for adversarial critique and 1:1 claim-to-evidence auditing. If it is unavailable, use a fresh subagent that did not write the work, and say so in the report.
 
 ## Stance
 - **No generic praise.**
 - Approach every claim, implementation, and proof looking for ways to falsify or break it.
+- Check each finding against the source before reporting it; drop the ones that do not hold up.
 - Mark anything not directly verified as `[UNVERIFIED]`.
 
 ## Audit Axes
@@ -33,7 +34,7 @@ Map each major claim to its concrete backing:
 Report findings ordered by severity (also save to `docs/review.md` if requested):
 1. **Critical** (invalidates the main conclusion)
 2. **Major** (harms reliability, reproducibility, or peer-review readiness)
-3. **Minor** (clarity, cleanup, small improvements)
+3. **Minor** (clarity, cleanup, small improvements; five at most)
 4. **Claim-Evidence Audit Table**
 
 Attach a concrete falsification test or minimal fix (one line) to every `Critical` and `Major` finding.

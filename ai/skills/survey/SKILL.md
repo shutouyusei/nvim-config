@@ -8,15 +8,16 @@ description: >-
 
 # Primary-Source Survey
 
-Ground literature surveys in primary sources only (local PDFs, Zotero/arXiv MCP, or web search pointing to original papers) to prevent hallucinations and homogenization. Best suited for Gemini (long context).
+Ground literature surveys in primary sources only (local PDFs, Zotero/arXiv MCP, or web search pointing to original papers) to prevent hallucinations and homogenization.
 
 ## Steps
 
 1. **Confirm Scope**
-   - Clarify the research topic, comparison axes (e.g., assumptions, complexity, datasets, metrics), and output path (default: `docs/survey.md`).
+   - Settle the research topic, comparison axes (e.g., assumptions, complexity, datasets, metrics), and output path (default: `docs/survey.md`). Ask only if the topic is unclear; otherwise state the axes you chose and continue.
 
 2. **Collect Primary Sources**
    - Retrieve original papers via local PDFs, Zotero/arXiv MCP, or web search.
+   - Search with narrow terms and read only the sections you need; widen if the first look misses.
    - Never fill bibliographic details or numbers from memory. Tag any unverified citation, claim, or metric as `[UNVERIFIED]`.
 
 3. **Build Comparison Table**

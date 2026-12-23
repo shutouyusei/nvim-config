@@ -12,6 +12,7 @@ Project-specific rules (see global `AGENTS.md` for shared research rules).
 
 ## Immutable Paths
 - `tests/` (list evaluation scripts, data splits, or theorem files here)
+- Enforce each path with a deny rule in `.claude/settings.json`, e.g. `Edit(/tests/**)`. A script can still write there, so also check `git diff` on these paths.
 
 ## Notes & Logs
 - Shared memory (read at session start, update on key decisions/handoffs): `docs/memory.md`

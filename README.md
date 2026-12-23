@@ -60,7 +60,7 @@ Host your-remote-host
 
 Shared rules and skills live in `ai/` and sync across all PCs alongside this repo:
 
-- `ai/AGENTS.md`: 5 operating rules shared by Claude Code, Antigravity (`agy`), and Gemini CLI.
+- `ai/AGENTS.md`: operating rules shared by Claude Code, Antigravity (`agy`), and Gemini CLI.
 - `ai/skills/`: `survey` (primary-source lit survey), `autoresearch` (local-Git ratchet loop), `review` (cross-model adversarial review & evidence audit).
 - `ai/templates/`: `AGENTS.md`, `program.md`, `results.tsv`, `memory.md` (shared project memory).
 - `ai/statusline/`: unified Claude Code & Antigravity (`agy`) 4-row Research Dashboard (`statusline.sh` + `render.py` + `visuals.py`, with mode pills, high-contrast context/quota bars, autoresearch badge, and an AI-colored Truecolor Token Campfire). Linked to `~/.claude/statusline-command.sh` and `~/.gemini/statusline.sh` (in `agy`, run `/statusline ~/.gemini/statusline.sh` once to enable).
