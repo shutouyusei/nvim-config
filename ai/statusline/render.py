@@ -23,7 +23,6 @@ import subprocess
 import sys
 import time
 import unicodedata
-import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -33,12 +32,12 @@ if _SCRIPT_DIR not in sys.path:
 	sys.path.insert(0, _SCRIPT_DIR)
 import visuals  # noqa: E402
 
-CACHE_FILE = Path("/tmp/claude-usage-cache.json")
-CACHE_TTL = 360
 JST = timezone(timedelta(hours=9))
 
 NO_COLOR = bool(os.environ.get("NO_COLOR"))
 ASCII_MODE = bool(os.environ.get("NVIM_ASCII") == "1" or os.environ.get("STATUSLINE_ASCII") == "1")
+TRANSCRIPT_TAIL_BYTES = 512 * 1024
+TRANSCRIPT_STALE_SEC = 30 * 60
 COMPANION_MODE = os.environ.get("STATUSLINE_COMPANION", "visual").strip().lower()
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 
@@ -596,86 +595,6 @@ def fmt_iso_jst(iso: str | None, kind: str) -> str:
 	return f"{month} {dt.day} {hour12}{ampm}"
 
 
-def fetch_claude_usage_to_cache(timeout: float = 4.0) -> dict[str, Any] | None:
-	token = ""
-	try:
-		if sys.platform == "darwin":
-			proc = subprocess.run(
-				["security", "find-generic-password", "-s", "Claude Code-credentials", "-w"],
-				capture_output=True,
-				text=True,
-				timeout=2.0,
-			)
-			if proc.returncode == 0 and proc.stdout.strip():
-				cred = json.loads(proc.stdout.strip())
-				token = str(cred.get("claudeAiOauth", {}).get("accessToken") or "")
-		else:
-			cred_file = Path.home() / ".claude" / ".credentials.json"
-			if cred_file.is_file():
-				cred = json.loads(cred_file.read_text(encoding="utf-8"))
-				token = str(cred.get("claudeAiOauth", {}).get("accessToken") or "")
-	except Exception:
-		return None
-
-	if not token:
-		return None
-
-	req = urllib.request.Request(
-		"https://api.anthropic.com/api/oauth/usage",
-		headers={
-			"Authorization": f"Bearer {token}",
-			"Content-Type": "application/json",
-			"User-Agent": "claude-code/2.1.76",
-			"anthropic-beta": "oauth-2025-04-20",
-		},
-	)
-	try:
-		with urllib.request.urlopen(req, timeout=timeout) as resp:
-			data = json.loads(resp.read().decode("utf-8"))
-		if isinstance(data, dict) and "five_hour" in data:
-			data["cached_at"] = int(time.time())
-			tmp = CACHE_FILE.with_suffix(".json.tmp")
-			tmp.write_text(json.dumps(data), encoding="utf-8")
-			tmp.replace(CACHE_FILE)
-			return data
-	except Exception:
-		return None
-	return None
-
-
-def spawn_claude_cache_refresh() -> None:
-	try:
-		subprocess.Popen(
-			[sys.executable, str(Path(__file__).resolve()), "--refresh-claude-cache"],
-			stdin=subprocess.DEVNULL,
-			stdout=subprocess.DEVNULL,
-			stderr=subprocess.DEVNULL,
-			start_new_session=True,
-		)
-	except Exception:
-		pass
-
-
-def read_claude_cache(allow_blocking: bool = True) -> dict[str, Any] | None:
-	now = time.time()
-	cached: dict[str, Any] | None = None
-	if CACHE_FILE.is_file():
-		try:
-			cached = json.loads(CACHE_FILE.read_text(encoding="utf-8"))
-		except Exception:
-			cached = None
-
-	if cached is not None:
-		ts = float(cached.get("cached_at") or 0)
-		if now - ts >= CACHE_TTL:
-			spawn_claude_cache_refresh()
-		return cached
-
-	if allow_blocking:
-		return fetch_claude_usage_to_cache(timeout=2.0)
-	return None
-
-
 def get_git_info(data: dict[str, Any], cwd: str) -> tuple[str, bool]:
 	vcs = data.get("vcs")
 	if isinstance(vcs, dict) and vcs.get("branch"):
@@ -903,23 +822,6 @@ def extract_quotas(data: dict[str, Any], model_name: str) -> list[tuple[str, flo
 		if items:
 			return items
 
-	# 3. Claude Code fallback via OAuth usage cache
-	is_claude = (
-		"cost" in data
-		or "session_id" in data
-		or "claude" in model_name.lower()
-	)
-	if is_claude:
-		cached = read_claude_cache(allow_blocking=True)
-		if isinstance(cached, dict):
-			for key, label, kind in (
-				("five_hour", "5h", "5h"),
-				("seven_day", "7d", "7d"),
-			):
-				bucket = cached.get(key)
-				if isinstance(bucket, dict) and isinstance(bucket.get("utilization"), (int, float)):
-					reset_str = fmt_iso_jst(bucket.get("resets_at"), kind)
-					items.append((label, float(bucket["utilization"]), reset_str))
 	return items
 
 
@@ -1078,6 +980,59 @@ def _render_dashboard(
 	return "\n".join(out_lines) + "\n"
 
 
+def infer_agent_state(transcript_path: Any) -> str:
+	"""Guess the live state from the transcript tail: Claude Code sends no `agent_state`.
+
+	The transcript format is internal to Claude Code, so anything unexpected means "" (idle).
+	"""
+	if not isinstance(transcript_path, str) or not transcript_path:
+		return ""
+	try:
+		path = Path(transcript_path)
+		if time.time() - path.stat().st_mtime > TRANSCRIPT_STALE_SEC:
+			return ""
+		with path.open("rb") as f:
+			size = f.seek(0, os.SEEK_END)
+			f.seek(max(0, size - TRANSCRIPT_TAIL_BYTES))
+			lines = f.read().splitlines()
+	except OSError:
+		return ""
+
+	for line in reversed(lines):
+		try:
+			entry = json.loads(line)
+		except ValueError:
+			continue
+		if not isinstance(entry, dict) or entry.get("isSidechain") or entry.get("isMeta"):
+			continue
+		kind = entry.get("type")
+		if kind == "system" and entry.get("subtype") == "turn_duration":
+			return ""
+		if kind not in ("user", "assistant"):
+			continue
+		message = entry.get("message")
+		if not isinstance(message, dict):
+			continue
+		if kind == "assistant":
+			stop = message.get("stop_reason")
+			if stop == "tool_use":
+				return "tool_use"
+			return "" if stop else "working"
+		content = message.get("content")
+		if isinstance(content, str):
+			texts = [content]
+		elif isinstance(content, list):
+			texts = [str(b.get("text") or "") for b in content if isinstance(b, dict)]
+		else:
+			continue
+		if any(t.startswith("[Request interrupted by user") for t in texts):
+			return ""
+		if any(t.startswith(("<command-name>", "<local-command-")) for t in texts):
+			continue
+		return "thinking"
+	return ""
+
+
 def render(raw: str) -> str:
 	data: dict[str, Any] = {}
 	if raw.strip():
@@ -1087,6 +1042,9 @@ def render(raw: str) -> str:
 				data = parsed
 		except Exception:
 			data = {}
+
+	if not data.get("agent_state"):
+		data["agent_state"] = infer_agent_state(data.get("transcript_path"))
 
 	model_obj = data.get("model")
 	if isinstance(model_obj, dict):
@@ -1218,9 +1176,6 @@ def render(raw: str) -> str:
 
 
 def main() -> int:
-	if "--refresh-claude-cache" in sys.argv[1:]:
-		fetch_claude_usage_to_cache(timeout=5.0)
-		return 0
 	raw = sys.stdin.read()
 	sys.stdout.write(render(raw))
 	return 0

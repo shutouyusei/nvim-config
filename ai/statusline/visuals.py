@@ -224,9 +224,9 @@ def render_campfire(brand: str, state: str, pct_int: int, last_exp_status: str, 
 		return render_halfblock_canvas(canvas, width=w)
 
 	# Cozy compact idle campfire (stark contrast against blazing active state)
-	base_height = 3.3 + 0.6 * pct_boost
+	base_height = 4.6 + 0.6 * pct_boost
 	sway_speed = 0.40
-	spark_count = 2
+	spark_count = 4
 	phase = tick * sway_speed
 
 	# 1. Crossed wood logs & gentle pulsing ember bed (y = 6..7)
@@ -257,7 +257,7 @@ def render_campfire(brand: str, state: str, pct_int: int, last_exp_status: str, 
 			continue
 		profile = max(0.0, 1.0 - radial * radial)
 		tongue_wave = 0.55 * math.sin(x * 1.05 + phase) + 0.30 * math.cos(x * 1.6 - phase * 1.2)
-		top_h = int(round(max(0.0, min(4.8, (base_height * profile) + (tongue_wave * profile * 0.65)))))
+		top_h = int(round(max(0.0, min(6.0, (base_height * profile) + (tongue_wave * profile * 0.65)))))
 		if top_h <= 0:
 			continue
 
@@ -274,13 +274,13 @@ def render_campfire(brand: str, state: str, pct_int: int, last_exp_status: str, 
 			heat = 0.95 - (0.68 * v_cool + 0.32 * h_cool)
 			canvas[y][px] = _heat_color(heat, ramp, alert)
 
-	# 3. Two slow gentle sparks drifting up
+	# 3. A few slow gentle sparks drifting up
 	for s_idx in range(spark_count):
-		prog = (tick * 0.32 + s_idx * 3.0) % 6.0
+		prog = (tick * 0.32 + s_idx * 1.5) % 6.0
 		sy = int(5 - prog)
 		if not (0 <= sy <= 5):
 			continue
-		drift_base = (-2.0 if s_idx == 0 else 2.0) * scale
+		drift_base = (-2.0 if s_idx % 2 == 0 else 2.0) * scale
 		sx = int(round(center_x + drift_base + math.sin(prog * 1.3 + s_idx * 2.0) * 1.1 * scale))
 		if 0 <= sx < w and canvas[sy][sx] is None:
 			spark_heat = max(0.18, 0.85 - (prog / 6.0) * 0.70)
