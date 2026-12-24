@@ -35,6 +35,9 @@ vim.pack.add({
 	-- Treesitter
 	{ src = "https://github.com/nvim-treesitter/nvim-treesitter", version = "main" },
 
+	-- Markdown rendering (LaTeX shown as Unicode)
+	{ src = "https://github.com/OXY2DEV/markview.nvim", version = vim.version.range("^29") },
+
 	-- Git & diagnostics
 	"https://github.com/lewis6991/gitsigns.nvim",
 	"https://github.com/MunifTanjim/nui.nvim",

@@ -44,6 +44,10 @@ Leader is `<Space>`.
 | `<leader>ch` | Switch C/C++ source & header |
 | `<leader>cp` / `<leader>cP` | PDF preview (hot reload) / Stop preview |
 
+## Markdown Viewer
+
+[markview.nvim](https://github.com/OXY2DEV/markview.nvim) renders Markdown in the buffer and shows LaTeX as Unicode symbols. Insert mode shows the raw source; `:Markview toggle` turns rendering off.
+
 ## Remote PDF Preview (Sioyek + SSH)
 
 - **Mac setup**: Sioyek is installed at `/Applications/sioyek.app` (from upstream GitHub Releases; approve once in **System Settings > Privacy & Security** on first open) and the local HTTP bridge runs as a LaunchAgent (`~/.config/nvim/scripts/pdf_bridge_server.py --install-launchd`).
